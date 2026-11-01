@@ -90,3 +90,20 @@
   system.querySelector('.system-caption').textContent = captions[button.dataset.view];
  }));
 })();
+
+// Illustrated navigation supports mouse, touch and keyboard input.
+document.querySelectorAll('[data-inspect]').forEach(part => {
+ const activate = () => document.querySelector('[data-view="'+part.dataset.inspect+'"]')?.click();
+ part.addEventListener('click', activate);
+ part.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } });
+});
+// Copy the existing installation instructions without changing their contents.
+document.querySelectorAll('.software pre, .software article > p:has(> code)').forEach(pre => {
+ const button = document.createElement('button');button.type='button';button.className='copy-install';button.textContent='Copy installation code';
+ const status = document.createElement('p');status.className='copy-status';status.setAttribute('role','status');
+ pre.after(button,status);
+ button.addEventListener('click',async () => {
+  try { await navigator.clipboard.writeText(pre.textContent.trim());status.textContent='Copied to clipboard.'; }
+  catch (_) { status.textContent='Select the code above to copy it manually.'; }
+ });
+});
