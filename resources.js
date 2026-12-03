@@ -35,17 +35,6 @@ const researchResources = {
   ],
   pipelines: [
     {
-      title: "Gene-level RNA-seq, raw reads to differential expression",
-      url: "https://mghotbi.github.io/RNA-seq-workflow/",
-      description: "An end-to-end transcriptomics workflow: salmon quantification, tximeta import and DESeq2 testing, with the upstream read processing implemented in Snakemake. Documents the bench steps as well as the analysis, and runs start to finish on a packaged example dataset before you point it at your own data.",
-      category: "Transcriptomics \u00b7 Snakemake pipeline & R package",
-      version: "rnaseqWorkflow \u00b7 v0.1.0",
-      updated: "3 December 2026",
-      requirements: "R \u2265 4.3 with Bioconductor \u2265 3.18. The worked example uses the public airway dataset, so nothing needs downloading to run it; set params$source to analyse your own salmon output instead. The upstream pipeline additionally needs conda, and a decoy-aware human index needs roughly 16 GB of RAM to build.",
-      citation: "Ghotbi, M. (2026). rnaseqWorkflow: gene-level RNA-seq from raw reads to differential expression. https://mghotbi.github.io/RNA-seq-workflow/ \u2014 adapted from the Bioconductor rnaseqGene workflow by Love, M. I., Anders, S., Kim, V. & Huber, W.",
-      actionLabel: "Open the workflow \u2197"
-    },
-    {
   "title": "QIIME-compatible databases & sequencing resources",
   "url": "https://github.com/mghotbi/QIIME-compatible-database",
   "description": "A curated collection of amplicon primers, QIIME 2 reference artifacts, Hackflex guidance and shotgun-metagenomics database resources for soil–plant–microbe research.",
