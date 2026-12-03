@@ -1,32 +1,63 @@
-# Mitra Ghotbi — Living Lab website edition
+# Mitra Ghotbi — academic website
 
-Static academic portfolio with local fonts, responsive layouts and expressive motion. No build step required.
+Static site for https://mghotbi.github.io. No build step, no tracking, no
+third-party requests: the two typefaces are served from `assets/fonts/`.
 
-## Update the existing GitHub website
-1. Extract the ZIP. Open the existing mghotbi.github.io repository and its current Pages publishing branch (Rhizosphere-nitrogen-fate).
-2. Upload the contents of this folder to the repository root. Do not upload the ZIP or nest this enclosing folder. The redesigned files are index.html, style.css and interactions.js; retain resources.js, assets and protocols.
-3. Keep the empty .nojekyll file at the repository root. If hidden on your computer, create a file named .nojekyll directly on GitHub.
-4. Commit the changes. Check Actions for a successful Pages deployment, then refresh the website with Command-Shift-R (Mac) or Ctrl-Shift-R (Windows).
+## Structure
 
-## Design and motion
-Charcoal, acid lime and lilac palette; readable sans-serif typography; animated soil–plant–microbe cross-section with carbon and nutrient-flow arrows and selectable layers; fieldwork portrait in the compact contact section; moving research ribbon; staggered scroll entrances; responsive navigation. The illustration is conceptual, not a quantitative model.
+The site is a hub plus five pages, rather than one long scroll:
 
-Pause motion stops decorative CSS animations and reveals all content. System Reduced Motion is respected. Core content and links remain available without JavaScript.
+| File | Holds |
+| --- | --- |
+| `index.html` | Hub: who you are, where to go, contact. Two screens. |
+| `research.html` | The three themes, the figures, the interactive diagram. |
+| `publications.html` | Papers, grouped by year. |
+| `software.html` | DspikeIn, HRRI, FunMel. |
+| `resources.html` | Protocols and pipelines, filled from `resources.js`. |
+| `cv.html` | Appointments, education, methods, teaching, awards. |
+| `protocols/` | The individual SOP landing pages. |
 
-FunMel, doctoral education, the QIIME-compatible database link and the protocol-folder link are retained. The lock label does not change Google Drive sharing: access remains controlled by the folder's actual Drive permissions.
+Header, footer and navigation are repeated in each page's HTML — there is no
+template engine, so a change to the nav means editing all six files. The
+current page is marked with `class="active"` in that page's own markup.
 
-## Editing
-- Content: index.html
-- Design: style.css
-- Motion and menu: interactions.js
-- Resource cards: resources.js
-- Downloads and images: assets/
+## Publish
 
-## Verification
-Checked desktop and 390px mobile-frame rendering, navigation, menu closing, horizontal overflow, and motion pause/resume. JavaScript syntax and local HTML file references checked. External publication metadata and Drive permissions were not reverified in this design update.
+Upload the contents of this folder to the branch GitHub Pages builds from,
+keeping the folder structure. **Keep `.nojekyll` in the root** — without it
+Pages runs Jekyll over the site and the build fails. In Settings → Pages the
+source folder must be `/ (root)`, not `/docs`.
 
-This ZIP is ready to upload; it has not been deployed to GitHub.
+## Figures
 
-Latest update: smaller hero headline, fieldwork photo beside the introduction, All connections / Plant & roots / Microbes / Soil controls, and explicit soil-to-root and soil–microbe nutrient arrows.
+`research.html` carries five figures, each filed under the research theme it
+belongs to, with a link in each theme card down to its own group.
 
-Interactive refinement: four navigation cards, expandable research panels, keyboard-accessible illustration controls and installation-code copy buttons. Browser clipboard access may require HTTPS; a manual-copy message is shown when unavailable. All original sections are retained.
+Figures are rebuilt by `scripts/figures.py` (kept outside this folder): it
+resizes each source image to a 1600px WebP plus a JPEG fallback and a larger
+"view full size" WebP, then regenerates the whole block and renumbers it. Add
+an entry to its `FIGS` list and re-run rather than editing the HTML by hand.
+
+If any figure has been published, add its citation to the caption before this
+goes live.
+
+## Edit
+
+- Text, publications, dates and links: the relevant page.
+- Colours, type and layout: `style.css`, driven by the tokens in `:root`.
+- Behaviour: `interactions.js`.
+- Protocols and pipelines: `resources.js`.
+- Downloadable CV: replace `assets/Mitra-Ghotbi-CV.pdf`, same filename.
+- Social preview: `assets/og-card.png`, 1200x630.
+- Preview locally with `python3 -m http.server 8000` from this folder.
+
+## Content to check before publishing
+
+- The Kiel position reads **Postdoctoral Fellow, 2026–present**, Institute of
+  Plant Nutrition and Soil Science and Botanical Institute, Kiel University.
+  The downloadable PDF CV still shows the older design and wording.
+- Two *ISME Communications* 2025 entries are not bolded, because which
+  M. Ghotbi comes first could not be verified: the HiMEx paper and the
+  invasive-seaweed paper.
+- The *Animal Microbiome* entry reads "Cummins, C., Sutton, W., McLeod, T.
+  et al., including Ghotbi, M.", which is not valid citation format.
