@@ -1,192 +1,293 @@
-/* Editorial interactions. No dependencies; usable without JavaScript. */
-(() => {
- 'use strict';
- const root = document.documentElement;
- root.classList.add('js');
- const query = matchMedia('(prefers-reduced-motion: reduce)');
- const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
- const motionButton = document.querySelector('.motion-control');
- let manualPause = false;
- try { manualPause = sessionStorage.getItem('motion-paused') === 'true'; } catch (_) {}
- const isPaused = () => manualPause || query.matches;
- const stage = document.querySelector('.portrait-stage');
- const syncMotion = () => {
-  root.dataset.motion = isPaused() ? 'paused' : 'playing';
-  if (motionButton) {
-   motionButton.hidden = false;
-   motionButton.disabled = query.matches;
-   motionButton.setAttribute('aria-pressed', String(isPaused()));
-   motionButton.querySelector('.motion-label').textContent = query.matches ? 'Reduced motion' : manualPause ? 'Resume motion' : 'Pause motion';
-   motionButton.querySelector('.motion-symbol').textContent = isPaused() ? '▷' : 'Ⅱ';
+/* ==========================================================================
+   Mitra Ghotbi — mghotbi.github.io
+   Navigation, depth rail, reading progress and scroll motion.
+   No dependencies. Everything degrades to a readable static page without
+   JavaScript, and all motion is switched off under prefers-reduced-motion.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  root.classList.add("js");
+
+  var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduced = motionQuery.matches;
+
+  /* --- Mobile menu ------------------------------------------------------- */
+
+  var toggle = document.querySelector(".menu-toggle");
+  var links = document.querySelector(".navlinks");
+
+  if (toggle && links) {
+    var closeMenu = function () {
+      links.classList.remove("open");
+      toggle.setAttribute("aria-expanded", "false");
+    };
+
+    toggle.addEventListener("click", function () {
+      var open = links.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+
+    links.addEventListener("click", function (event) {
+      if (event.target.closest("a")) closeMenu();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && links.classList.contains("open")) {
+        closeMenu();
+        toggle.focus();
+      }
+    });
   }
-  if (stage && isPaused()) { stage.style.removeProperty('--tilt-x'); stage.style.removeProperty('--tilt-y'); }
- };
- syncMotion();
- motionButton?.addEventListener('click', () => {
-  manualPause = !manualPause;
-  try { sessionStorage.setItem('motion-paused', String(manualPause)); } catch (_) {}
-  syncMotion();
- });
- query.addEventListener('change', syncMotion);
- const menu = document.querySelector('.menu-toggle');
- const nav = document.querySelector('.navlinks');
- const closeMenu = () => { nav?.classList.remove('open'); menu?.setAttribute('aria-expanded','false'); };
- menu?.addEventListener('click', () => { menu.setAttribute('aria-expanded',String(nav.classList.toggle('open'))); });
- nav?.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
- document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav?.classList.contains('open')) { closeMenu();menu.focus(); } });
- document.querySelectorAll('section[data-section]').forEach(section => {
-  section.querySelector('.eyebrow')?.setAttribute('data-number',section.dataset.section);
- });
- // Initialize observer before enabling hidden starting states.
- if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-   if (entry.isIntersecting) { entry.target.classList.add('in'); observer.unobserve(entry.target); }
-  }), { threshold: .08, rootMargin: '0px 0px -30px 0px' });
-  document.querySelectorAll('.section-head,.methods-heading,.topic,.paper,.software article,.method-collection,.cv-item,.research-note,.teaching > div,.contact > *').forEach((el,i) => {
-   el.setAttribute('data-reveal','');
-   el.style.setProperty('--delay', (el.matches('.topic,.software article,.method-collection') ? i%3 * .12 : 0) + 's');
-   observer.observe(el);
+
+  /* --- Reading progress along the header edge ----------------------------- */
+
+  var header = document.querySelector("header");
+  var progress = null;
+
+  if (header) {
+    progress = document.createElement("span");
+    progress.className = "scroll-progress";
+    progress.setAttribute("aria-hidden", "true");
+    header.appendChild(progress);
+  }
+
+  /* --- Counts on the page map -------------------------------------------- */
+
+  /* Counted from the rendered page rather than written into the markup, so
+     they stay true when entries are added to index.html or resources.js.
+     Runs after resources.js, whose entries are built at load. */
+
+  [
+    ["#research",     ".topic",           "theme",    "themes"],
+    ["#publications", ".paper",           "paper",    "papers"],
+    ["#software",     ".software article", "package", "packages"],
+    ["#resources",    ".resource-entry",  "resource", "resources"]
+  ].forEach(function (entry) {
+    var target = document.querySelector('.explore a[href="' + entry[0] + '"] .explore-name');
+    var section = document.querySelector(entry[0]);
+    if (!target || !section) return;
+    var n = section.querySelectorAll(entry[1]).length;
+    if (!n) return;
+    var count = document.createElement("span");
+    count.className = "explore-count";
+    count.textContent = n + " " + (n === 1 ? entry[2] : entry[3]);
+    target.appendChild(count);
   });
-  root.classList.add('motion-ready');
- }
- // Keyboard focus must never land on visually hidden content.
- document.addEventListener('focusin',e => e.target.closest('[data-reveal]')?.classList.add('in'));
- // Small portrait response on mouse devices; no movement forced on touch screens.
- if (stage) {
-  stage.addEventListener('pointermove', e => {
-   if (isPaused() || !finePointer.matches) return;
-   const box = stage.getBoundingClientRect();
-   stage.style.setProperty('--tilt-x', ((e.clientX-box.left)/box.width-.5)*7+'deg');
-   stage.style.setProperty('--tilt-y', -((e.clientY-box.top)/box.height-.5)*5+'deg');
-  },{passive:true});
-  stage.addEventListener('pointerleave',()=>{stage.style.setProperty('--tilt-x','0deg');stage.style.setProperty('--tilt-y','0deg');});
- }
- const header = document.querySelector('header');
- const progress = document.createElement('span');
- progress.className='scroll-progress';progress.setAttribute('aria-hidden','true');header?.append(progress);
- let scheduled=false;
- function update(){
-  scheduled=false;
-  const ratio=Math.max(0,Math.min(1,scrollY/Math.max(1,root.scrollHeight-innerHeight)));
-  progress.style.setProperty('--read',ratio);
-  header?.classList.toggle('scrolled',scrollY>40);
- }
- const queue=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update);}};
- addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);addEventListener('load',queue);document.addEventListener('toggle',queue,true);update();
-})();
 
-// A simple, keyboard-accessible lens on the illustrative living system.
-(() => {
- const system = document.querySelector('.living-system');
- if (!system) return;
- const captions = { all: 'A living rhizosphere · conceptual illustration.', roots: 'Roots release carbon and take up water and nutrients from soil.', microbes: 'Bacteria and fungi transform organic matter and cycle nutrients near roots.', soil: 'Soil provides habitat, water and nutrients; roots and microbes take up nutrients, while microbial turnover and mineralization release them.' };
- system.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
-  system.dataset.layer = button.dataset.view;
-  system.querySelectorAll('[data-view]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
-  system.querySelector('.system-caption').textContent = captions[button.dataset.view];
- }));
-})();
+  /* --- Publication rows are clickable across their whole width ----------- */
 
-// Illustrated navigation supports mouse, touch and keyboard input.
-document.querySelectorAll('[data-inspect]').forEach(part => {
- const activate = () => document.querySelector('[data-view="'+part.dataset.inspect+'"]')?.click();
- part.addEventListener('click', activate);
- part.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } });
-});
-// Copy the existing installation instructions without changing their contents.
-document.querySelectorAll('.software pre, .software article > p:has(> code)').forEach(pre => {
- const button = document.createElement('button');button.type='button';button.className='copy-install';button.textContent='Copy installation code';
- const status = document.createElement('p');status.className='copy-status';status.setAttribute('role','status');
- pre.after(button,status);
- button.addEventListener('click',async () => {
-  try { await navigator.clipboard.writeText(pre.textContent.trim());status.textContent='Copied to clipboard.'; }
-  catch (_) { status.textContent='Select the code above to copy it manually.'; }
- });
-});
+  /* The row inverts on hover, which promises it is one target. The title
+     link stays the real link, so keyboard and right-click are unchanged. */
 
-/* The figure album. Each tile is a real link to the full-size image, so the
-   album works with JavaScript off; this upgrades it to an in-page viewer. */
-(() => {
- const tiles = [...document.querySelectorAll('.fig-open')];
- if (!tiles.length) return;
+  var papers = document.querySelector("#publications");
 
- const box = document.createElement('div');
- box.className = 'lightbox';
- box.hidden = true;
- box.setAttribute('role', 'dialog');
- box.setAttribute('aria-modal', 'true');
- box.setAttribute('aria-label', 'Figure album');
- box.innerHTML =
-   '<div class="lightbox-bar">' +
-     '<p class="lightbox-count" role="status"></p>' +
-     '<div class="lightbox-nav">' +
-       '<button type="button" class="lb-prev" aria-label="Previous figure">←</button>' +
-       '<button type="button" class="lb-next" aria-label="Next figure">→</button>' +
-       '<button type="button" class="lb-close" aria-label="Close album">Close ×</button>' +
-     '</div></div>' +
-   '<div class="lightbox-stage"><img alt=""></div>' +
-   '<div class="lightbox-text"><p class="lightbox-title"></p><p class="lightbox-caption"></p>' +
-   '<a class="lightbox-raw" target="_blank" rel="noopener">Open the image file ↗</a></div>';
- document.body.append(box);
+  if (papers) {
+    papers.addEventListener("click", function (event) {
+      var row = event.target.closest(".paper");
+      if (!row || event.target.closest("a")) return;
 
- const img = box.querySelector('img');
- const count = box.querySelector('.lightbox-count');
- const title = box.querySelector('.lightbox-title');
- const caption = box.querySelector('.lightbox-caption');
- const raw = box.querySelector('.lightbox-raw');
- const closeBtn = box.querySelector('.lb-close');
- let index = 0;
- let opener = null;
+      /* Don't hijack a click that was the end of selecting text. */
+      var selection = window.getSelection();
+      if (selection && selection.toString().length) return;
 
- const show = i => {
-  index = (i + tiles.length) % tiles.length;
-  const tile = tiles[index];
-  const thumb = tile.querySelector('img');
-  img.src = tile.getAttribute('href');
-  img.alt = thumb ? thumb.alt : '';
-  raw.href = tile.getAttribute('href');
-  title.textContent = 'Figure ' + tile.dataset.figure + ' · ' + tile.dataset.title;
-  caption.textContent = tile.dataset.caption;
-  count.textContent = tile.dataset.theme + ' · ' + (index + 1) + ' of ' + tiles.length;
- };
-
- const open = (i, from) => {
-  opener = from;
-  show(i);
-  box.hidden = false;
-  document.documentElement.classList.add('lightbox-open');
-  closeBtn.focus();
- };
-
- const close = () => {
-  box.hidden = true;
-  document.documentElement.classList.remove('lightbox-open');
-  img.removeAttribute('src');
-  if (opener) opener.focus();
- };
-
- tiles.forEach((tile, i) => tile.addEventListener('click', event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey) return;  /* let them open it in a tab */
-  event.preventDefault();
-  open(i, tile);
- }));
-
- box.querySelector('.lb-prev').addEventListener('click', () => show(index - 1));
- box.querySelector('.lb-next').addEventListener('click', () => show(index + 1));
- closeBtn.addEventListener('click', close);
- box.addEventListener('click', event => { if (event.target === box) close(); });
-
- document.addEventListener('keydown', event => {
-  if (box.hidden) return;
-  if (event.key === 'Escape') { close(); }
-  else if (event.key === 'ArrowLeft') { show(index - 1); }
-  else if (event.key === 'ArrowRight') { show(index + 1); }
-  else if (event.key === 'Tab') {
-   /* keep focus inside the dialog while it is open */
-   const focusable = [...box.querySelectorAll('button, a[href]')];
-   const first = focusable[0], last = focusable[focusable.length - 1];
-   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      var link = row.querySelector("h3 a[href]");
+      if (!link) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey) {
+        window.open(link.href, "_blank", "noopener");
+      } else {
+        link.click();
+      }
+    });
   }
- });
+
+  /* --- Scroll motion ------------------------------------------------------ */
+
+  /* Elements are marked here rather than in the markup, so index.html stays
+     content only and nothing is hidden if this script fails to load. */
+
+  var revealGroups = [
+    { selector: ".section-head, .methods-heading", stagger: 0 },
+    { selector: ".explore a", stagger: 0.05 },
+    { selector: ".topics .topic", stagger: 0.09 },
+    { selector: ".research-note", stagger: 0 },
+    { selector: "#publications .pub-group", stagger: 0.07 },
+    { selector: ".software article", stagger: 0.1 },
+    { selector: ".software-directory", stagger: 0 },
+    { selector: ".method-collection", stagger: 0.12 },
+    { selector: "#cv .cv-grid > div", stagger: 0.1 },
+    { selector: "#cv .details", stagger: 0.06 },
+    { selector: ".teaching > div", stagger: 0.1 },
+    { selector: ".values-art img", stagger: 0 },
+    { selector: ".contact > *", stagger: 0.08 }
+  ];
+
+  if (!reduced && "IntersectionObserver" in window) {
+    revealGroups.forEach(function (group) {
+      document.querySelectorAll(group.selector).forEach(function (node, index) {
+        node.setAttribute("data-reveal", "");
+        if (group.stagger) {
+          node.style.setProperty("--delay", (index * group.stagger).toFixed(3) + "s");
+        }
+      });
+    });
+
+    /* Section headings are wiped in from the left rather than faded.
+       A clipped element reports no intersection area of its own, so the
+       heading's container is what gets watched. */
+    document.querySelectorAll("main h2").forEach(function (h2) {
+      h2.setAttribute("data-wipe", "");
+      var host = h2.parentElement;
+      if (host) host.setAttribute("data-wipe-host", "");
+    });
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          if (el.hasAttribute("data-reveal")) el.classList.add("in");
+          if (el.hasAttribute("data-wipe-host")) {
+            el.querySelectorAll("[data-wipe]").forEach(function (h2) {
+              h2.classList.add("wiped");
+            });
+          }
+          if (el.matches(".section-head, .methods-heading")) el.classList.add("drawn");
+          observer.unobserve(el);
+        });
+      },
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.05 }
+    );
+
+    document.querySelectorAll("[data-reveal], [data-wipe-host]").forEach(function (node) {
+      observer.observe(node);
+    });
+  }
+
+  /* --- Depth rail and active section ------------------------------------- */
+
+  /* The rail is a reading-position log down the left edge: the filled part
+     tracks how far through the page you are, the ticks mark each section. */
+
+  var rail = document.querySelector(".depth-rail");
+  var fill = rail ? rail.querySelector(".rail-fill") : null;
+  var portrait = document.querySelector(".portrait");
+
+  var sections = Array.prototype.slice
+    .call(document.querySelectorAll(".navlinks a[href^='#']"))
+    .map(function (link) {
+      var id = link.getAttribute("href").slice(1);
+      var el = id ? document.getElementById(id) : null;
+      return el ? { id: id, el: el, link: link, label: link.textContent.trim(), tick: null } : null;
+    })
+    .filter(Boolean);
+
+  if (rail && sections.length) {
+    sections.forEach(function (entry) {
+      var tick = document.createElement("span");
+      tick.className = "rail-tick";
+      tick.textContent = entry.label;
+      rail.appendChild(tick);
+      entry.tick = tick;
+    });
+  }
+
+  /* The pale bands, so a rail tick crossing one can switch to dark ink. */
+  var lightBands = Array.prototype.slice.call(
+    document.querySelectorAll("#publications, #resources, #cv")
+  );
+
+  var scrollRange = 1;
+  var heroHeight = 1;
+
+  function measure() {
+    scrollRange = Math.max(1, root.scrollHeight - window.innerHeight);
+    var hero = document.querySelector(".hero");
+    heroHeight = hero ? Math.max(1, hero.offsetHeight) : 1;
+
+    if (!rail) return;
+    var docHeight = Math.max(1, root.scrollHeight);
+    sections.forEach(function (entry) {
+      if (!entry.tick) return;
+      var top = entry.el.getBoundingClientRect().top + window.scrollY;
+      entry.tick.style.top =
+        "calc(120px + (100vh - 216px) * " + (top / docHeight).toFixed(4) + ")";
+    });
+  }
+
+  function setActive(id) {
+    sections.forEach(function (entry) {
+      var active = entry.id === id;
+      entry.link.classList.toggle("active", active);
+      if (active) entry.link.setAttribute("aria-current", "location");
+      else entry.link.removeAttribute("aria-current");
+      if (entry.tick) entry.tick.classList.toggle("active", active);
+    });
+  }
+
+  var frame = null;
+
+  function update() {
+    frame = null;
+    var y = window.scrollY;
+    var read = Math.min(1, Math.max(0, y / scrollRange)).toFixed(4);
+
+    if (fill) fill.style.setProperty("--read", read);
+    if (progress) progress.style.setProperty("--read", read);
+    if (header) header.classList.toggle("scrolled", y > 40);
+
+    /* The portrait drifts a little slower than the page while the hero is
+       still on screen. */
+    if (portrait && !reduced && window.innerWidth > 760) {
+      var within = Math.min(1, Math.max(0, y / heroHeight));
+      portrait.style.setProperty("--shift", (within * 46).toFixed(2) + "px");
+    }
+
+    /* Each rail tick takes the ink of whichever band is behind it. */
+    if (rail && lightBands.length) {
+      sections.forEach(function (entry) {
+        if (!entry.tick) return;
+        var tickY = entry.tick.getBoundingClientRect().top;
+        var onLight = lightBands.some(function (band) {
+          var box = band.getBoundingClientRect();
+          return tickY >= box.top && tickY <= box.bottom;
+        });
+        entry.tick.classList.toggle("on-light", onLight);
+      });
+    }
+
+    /* Active section: the last one whose top has passed the reading line. */
+    var line = window.innerHeight * 0.3;
+    var current = sections.length ? sections[0].id : null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.getBoundingClientRect().top <= line) current = sections[i].id;
+    }
+    if (current) setActive(current);
+  }
+
+  function onScroll() {
+    if (frame === null) frame = window.requestAnimationFrame(update);
+  }
+
+  measure();
+  update();
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", function () { measure(); onScroll(); });
+  window.addEventListener("load", function () { measure(); onScroll(); });
+
+  /* Section heights change when a details block opens. */
+  document.addEventListener("toggle", function (event) {
+    if (event.target.tagName === "DETAILS") { measure(); onScroll(); }
+  }, true);
+
+  /* Respect a preference changed mid-visit. */
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener("change", function (event) {
+      reduced = event.matches;
+      if (reduced && portrait) portrait.style.removeProperty("--shift");
+    });
+  }
 })();
